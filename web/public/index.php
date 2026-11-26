@@ -181,6 +181,28 @@ if (in_array($action, ['reset', 'boost'], true) && isset($_SESSION['id'])) {
 	}
 }
 
+// Give an item from the finder: queued in web_player_edits, created by the game like the admin ITEM command (PlayerData.giveWebItem)
+if ($action === 'give' && isset($_SESSION['id'])) {
+	$charId = (int)($_POST['char'] ?? 0); $tpl = (int)($_POST['item'] ?? 0); $qty = (int)($_POST['qty'] ?? 1);
+	$q = $login->prepare('SELECT name FROM world_players WHERE id = ? AND account = ?');
+	$q->execute([$charId, $_SESSION['id']]);
+	$charName = $q->fetchColumn();
+	$t = $jiva->prepare('SELECT type FROM item_template WHERE id = ?');
+	$t->execute([$tpl]);
+	$tplType = $t->fetchColumn();
+	if (!$charName) $msg = 'Personaje no encontrado.';
+	elseif ($tplType === false) $msg = 'Ese objeto no existe.';
+	elseif (in_array((int)$tplType, [97, 93])) $msg = 'Los certificados de montura y objetos de crianza no se pueden añadir desde aquí.';
+	elseif ($qty < 1 || $qty > 1000) $msg = 'La cantidad debe estar entre 1 y 1000.';
+	else {
+		$_SESSION['give_char'] = $charId; $_SESSION['give_max'] = !empty($_POST['max']);
+		try {
+			$login->prepare('INSERT INTO web_player_edits(player_id, action, stat, amount) VALUES (?, ?, ?, ?)')->execute([$charId, empty($_POST['max']) ? 'item' : 'itemmax', $tpl, $qty]);
+			$ok = true; $msg = $qty . ' × ' . itemInfo($tpl)[0] . " enviado a $charName. Aparece en su inventario en unos segundos (si está en combate, al terminarlo).";
+		} catch (PDOException $ex) { $msg = 'El servidor del juego todavía no está listo para recibir cambios. Inténtalo en un minuto.'; }
+	}
+}
+
 $players = [];
 if (isset($_SESSION['id'])) {
 	$q = $login->prepare('SELECT id, name, class, level, capital, vitalite, sagesse, `force`, intelligence, chance, agilite FROM world_players WHERE account = ? ORDER BY level DESC');
@@ -234,6 +256,12 @@ function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES); }
 	.badge { color: #7fd18b; font-weight: normal; } .preview { font-size: 13px; color: #ccc; } .preview span { white-space: nowrap; } [hidden] { display: none !important; }
 	.ico { font-size: 20px; width: 28px; } .item-img { width: 120px; height: 120px; margin: 0 auto 12px; }
 	.add { display: flex; gap: 8px; margin-top: 12px; } .add input { margin: 0; }
+	.give { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 8px; } .give label { margin: 0; } .give select { width: auto; margin-top: 4px; }
+	.check { display: flex !important; gap: 6px; align-items: center; } .check input { width: auto; margin: 0; } .plus { margin: 0; padding: 4px 10px; }
+	.givebox { background: #15130f; border-radius: 6px; padding: 12px; } .givebox > button { margin-top: 4px; } .desc { font-style: italic; color: #ccc; } .setlist { padding-left: 20px; } .setlist li { margin: 4px 0; }
+	.nav { text-align: center; margin-top: -8px; } .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0 12px; }
+	.search select { width: 100%; box-sizing: border-box; margin-top: 4px; } .search .add select { width: auto; margin: 0; } .search .add { margin-top: 6px; }
+	.copy { margin: 0; padding: 4px 8px; font-family: monospace; min-width: 64px; } .results td { vertical-align: top; } .preview .hit { color: #e8b64c; font-weight: bold; }
 	select { flex: 1; padding: 8px; border-radius: 4px; border: 1px solid #555; background: #15130f; color: #eee; }
 </style>
 </head>
@@ -241,7 +269,9 @@ function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES); }
 <h1><?= e(TITLE) ?></h1>
 <?php if ($msg): ?><div class="msg<?= $ok ? ' ok' : '' ?>"><?= e($msg) ?></div><?php endif; ?>
 
-<?php if (!isset($_SESSION['id'])): ?>
+<p class="nav"><a href="./">Inicio</a> · <a href="?buscar=1">🔍 Buscar objetos</a></p>
+<?php if (isset($_GET['buscar'])): include __DIR__ . '/search.php'; ?>
+<?php elseif (!isset($_SESSION['id'])): ?>
 <div class="row">
 	<section>
 		<h2>Crear cuenta</h2>
