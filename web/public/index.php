@@ -203,9 +203,26 @@ if ($action === 'give' && isset($_SESSION['id'])) {
 	}
 }
 
+// Spawn a monster group where a connected character stands: queued in web_player_edits, spawned by the game (PlayerData.spawnWebGroup)
+if ($action === 'spawn' && isset($_SESSION['id'])) {
+	$group = (string)($_POST['group'] ?? '');
+	$q = $login->prepare('SELECT name, logged FROM world_players WHERE id = ? AND account = ?');
+	$q->execute([(int)($_POST['char'] ?? 0), $_SESSION['id']]);
+	$c = $q->fetch(PDO::FETCH_ASSOC);
+	if (!$c) $msg = 'Personaje no encontrado.';
+	elseif (!$c['logged']) $msg = "Conecta a $c[name] en el juego para hacer aparecer monstruos donde está.";
+	elseif (!preg_match('/^(\d{1,5},\d{1,3},\d{1,3};){0,7}\d{1,5},\d{1,3},\d{1,3}$/', $group)) $msg = 'El grupo no es válido (de 1 a 8 monstruos).';
+	else {
+		try {
+			$login->prepare("INSERT INTO web_player_edits(player_id, action, stat, amount, data) VALUES (?, 'spawn', 0, 0, ?)")->execute([(int)$_POST['char'], $group]);
+			$ok = true; $msg = "Grupo enviado: aparece junto a $c[name] en unos segundos (si está en combate, al terminarlo).";
+		} catch (PDOException $ex) { $msg = 'El servidor del juego todavía no está listo para esto. Inténtalo en un minuto.'; }
+	}
+}
+
 $players = [];
 if (isset($_SESSION['id'])) {
-	$q = $login->prepare('SELECT id, name, class, level, capital, vitalite, sagesse, `force`, intelligence, chance, agilite FROM world_players WHERE account = ? ORDER BY level DESC');
+	$q = $login->prepare('SELECT id, name, class, level, logged, capital, vitalite, sagesse, `force`, intelligence, chance, agilite FROM world_players WHERE account = ? ORDER BY level DESC');
 	$q->execute([$_SESSION['id']]);
 	$players = $q->fetchAll(PDO::FETCH_ASSOC);
 
@@ -259,6 +276,7 @@ function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES); }
 	.give { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 8px; } .give label { margin: 0; } .give select { width: auto; margin-top: 4px; }
 	.check { display: flex !important; gap: 6px; align-items: center; } .check input { width: auto; margin: 0; } .plus { margin: 0; padding: 4px 10px; }
 	.givebox { background: #15130f; border-radius: 6px; padding: 12px; } .givebox > button { margin-top: 4px; } .desc { font-style: italic; color: #ccc; } .setlist { padding-left: 20px; } .setlist li { margin: 4px 0; }
+	.scroll { overflow-x: auto; } .mob-img { width: 180px; height: 180px; } code { background: #15130f; padding: 4px 6px; border-radius: 4px; word-break: break-all; }
 	.nav { text-align: center; margin-top: -8px; } .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0 12px; }
 	.search select { width: 100%; box-sizing: border-box; margin-top: 4px; } .search .add select { width: auto; margin: 0; } .search .add { margin-top: 6px; }
 	.copy { margin: 0; padding: 4px 8px; font-family: monospace; min-width: 64px; } .results td { vertical-align: top; } .preview .hit { color: #e8b64c; font-weight: bold; }
@@ -269,8 +287,9 @@ function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES); }
 <h1><?= e(TITLE) ?></h1>
 <?php if ($msg): ?><div class="msg<?= $ok ? ' ok' : '' ?>"><?= e($msg) ?></div><?php endif; ?>
 
-<p class="nav"><a href="./">Inicio</a> · <a href="?buscar=1">🔍 Buscar objetos</a></p>
+<p class="nav"><a href="./">Inicio</a> · <a href="?buscar=1">🔍 Buscar objetos</a> · <a href="?monstruos=1">👾 Monstruos</a></p>
 <?php if (isset($_GET['buscar'])): include __DIR__ . '/search.php'; ?>
+<?php elseif (isset($_GET['monstruos'])): include __DIR__ . '/monsters.php'; ?>
 <?php elseif (!isset($_SESSION['id'])): ?>
 <div class="row">
 	<section>
@@ -365,7 +384,7 @@ for (const row of document.querySelectorAll('#chars tr')) {
 	<a href="./" style="float:right">← Volver</a>
 	<h2><?= e($iname) ?></h2>
 	<p style="color:#aaa">Lo tiene: <?= e($owned[$editing['id']]) ?></p>
-	<div class="item-img"><embed src="/dofus/items/<?= (int)$itype ?>/<?= (int)$igfx ?>.swf" width="120" height="120"></div>
+	<div class="item-img"><embed type="application/x-shockwave-flash" src="swf.php?k=item&amp;t=<?= (int)$itype ?>&amp;g=<?= (int)$igfx ?>" width="120" height="120"></div>
 	<?php if ($pending): ?><p class="msg">Hay un cambio pendiente. Recarga la página en unos segundos para ver las stats actualizadas.</p><?php endif; ?>
 	<form method="post">
 		<input type="hidden" name="action" value="stats"><input type="hidden" name="object" value="<?= (int)$editing['id'] ?>">

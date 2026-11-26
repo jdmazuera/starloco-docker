@@ -102,7 +102,7 @@ $typeOptions = $TYPES; asort($typeOptions);
 	<h2><?= e($dname) ?></h2>
 	<p style="color:#aaa">ID <button type="button" class="copy" data-id="<?= (int)$detail['id'] ?>" title="Copiar ID"><?= (int)$detail['id'] ?></button>
 		· <?= e($TYPES[$detail['type']] ?? 'Tipo ' . $detail['type']) ?> · Nivel <?= (int)$detail['level'] ?></p>
-	<div class="item-img"><embed src="/dofus/items/<?= (int)$detail['type'] ?>/<?= (int)$dgfx ?>.swf" width="120" height="120"></div>
+	<div class="item-img"><embed type="application/x-shockwave-flash" src="swf.php?k=item&amp;t=<?= (int)$detail['type'] ?>&amp;g=<?= (int)$dgfx ?>" width="120" height="120"></div>
 	<?php $desc = json_decode(file_get_contents(__DIR__ . '/data/item_desc.json'), true)[$detail['id']] ?? ''; if ($desc): ?><p class="desc"><?= e($desc) ?></p><?php endif; ?>
 	<?php if ($players): ?><div class="givebox"><?php giveForm($players); ?><button form="give" name="item" value="<?= (int)$detail['id'] ?>">＋ Añadir al personaje</button></div><?php endif; ?>
 	<h3>Efectos</h3>
