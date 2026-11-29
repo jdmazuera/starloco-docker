@@ -67,6 +67,7 @@ system.server.game.port 5555
 system.server.game.id ${GAME_SERVER_ID:-601}
 system.server.game.key ${GAME_SERVER_KEY:-starloco}
 system.server.game.version ${GAME_SERVER_VERSION:-1.39.8}
+system.server.game.lang ${GAME_SERVER_LANG:-es}
 system.server.game.rate.xp ${RATE_XP:-1}
 system.server.game.rate.drop ${RATE_DROP:-1}
 system.server.game.rate.dropThreshold ${RATE_DROP_THRESHOLD:-1}

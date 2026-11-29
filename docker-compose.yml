@@ -111,7 +111,7 @@ services:
       dockerfile: Dockerfile
       args:
         STARLOCO_GAME_REPO: ${STARLOCO_GAME_REPO:-https://github.com/jdmazuera/StarLoco-Game.git}
-        STARLOCO_GAME_REF: ${STARLOCO_GAME_REF:-v1.0.6-crafting.7}
+        STARLOCO_GAME_REF: ${STARLOCO_GAME_REF:-v1.0.6-crafting.8}
         STARLOCO_GAME_JAR: ${STARLOCO_GAME_JAR:-game.jar}
     container_name: game
     restart: unless-stopped
@@ -153,6 +153,7 @@ services:
       RATE_HONOR: ${RATE_HONOR:-1}
       RATE_KAMAS: ${RATE_KAMAS:-1}
       GAME_SERVER_DEBUG: ${GAME_SERVER_DEBUG:-false}
+      GAME_SERVER_LANG: ${GAME_SERVER_LANG:-es}
       STARLOCO_CONFIG_PATH: /app/config/game.config.properties
     healthcheck:
       test: ["CMD", "nc", "-z", "127.0.0.1", "5555"]
