@@ -164,7 +164,8 @@ if ($action === 'stats' && isset($_SESSION['id'])) {
 // Characteristics: game stat id => [label, icon, world_players column]
 const CHARACTERISTICS = [11 => ['Vitalidad', '❤️', 'vitalite'], 12 => ['Sabiduría', '🦉', 'sagesse'], 10 => ['Fuerza', '🟤', 'force'],
 	15 => ['Inteligencia', '🔥', 'intelligence'], 13 => ['Suerte', '💧', 'chance'], 14 => ['Agilidad', '🌪️', 'agilite']];
-if (in_array($action, ['reset', 'boost'], true) && isset($_SESSION['id'])) {
+const SCROLL_EFFECT = [11 => 125, 12 => 124, 10 => 118, 15 => 126, 13 => 123, 14 => 119]; // characteristic => effect id in the "parcho" column
+if (in_array($action, ['reset', 'boost', 'scroll'], true) && isset($_SESSION['id'])) {
 	$charId = (int)($_POST['char'] ?? 0);
 	$stat = (int)($_POST['stat'] ?? 0);
 	$amount = (int)($_POST['amount'] ?? 0);
@@ -176,7 +177,9 @@ if (in_array($action, ['reset', 'boost'], true) && isset($_SESSION['id'])) {
 		try {
 			$login->prepare('INSERT INTO web_player_edits(player_id, action, stat, amount) VALUES (?, ?, ?, ?)')->execute([$charId, $action, $stat, $amount]);
 			$ok = true;
-			$msg = $action === 'reset' ? 'Reinicio enviado: el juego te devuelve el capital en unos segundos.' : 'Puntos enviados: el juego los aplica en unos segundos con el coste de tu clase.';
+			$msg = ['reset' => 'Reinicio enviado: el juego te devuelve el capital en unos segundos (los pergaminos se mantienen).',
+				'boost' => 'Puntos enviados: el juego los aplica en unos segundos con el coste de tu clase.',
+				'scroll' => 'Pergaminos enviados: en unos segundos todas las características quedan con 101 puntos de pergamino.'][$action];
 		} catch (PDOException $ex) { $msg = 'El servidor del juego todavía no está listo para recibir cambios. Inténtalo en un minuto.'; }
 	}
 }
@@ -231,7 +234,7 @@ if ($action === 'spawn' && isset($_SESSION['id'])) {
 
 $players = [];
 if (isset($_SESSION['id'])) {
-	$q = $login->prepare('SELECT id, name, class, level, logged, capital, vitalite, sagesse, `force`, intelligence, chance, agilite FROM world_players WHERE account = ? ORDER BY level DESC');
+	$q = $login->prepare('SELECT id, name, class, level, logged, capital, parcho, vitalite, sagesse, `force`, intelligence, chance, agilite FROM world_players WHERE account = ? ORDER BY level DESC');
 	$q->execute([$_SESSION['id']]);
 	$players = $q->fetchAll(PDO::FETCH_ASSOC);
 
@@ -344,17 +347,19 @@ function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES); }
 	<?php endif; ?>
 </section>
 
-<?php if ($char): $costs = json_decode(file_get_contents(__DIR__ . '/data/boost_costs.json'), true)[$char['class']] ?? []; ?>
+<?php if ($char): $costs = json_decode(file_get_contents(__DIR__ . '/data/boost_costs.json'), true)[$char['class']] ?? [];
+	$scrolls = []; // "118,101;119,101" => [118 => 101, ...]
+	foreach (explode(';', (string)$char['parcho']) as $pair) if (preg_match('/^(\d+),(\d+)$/', $pair, $m)) $scrolls[(int)$m[1]] = (int)$m[2]; ?>
 <section id="chars">
 	<a href="./" style="float:right">← Volver</a>
 	<h2><?= e($char['name']) ?> · Características</h2>
 	<p>Capital disponible: <b id="capital"><?= (int)$char['capital'] ?></b> puntos</p>
 	<?php if ($char['pending']): ?><p class="msg">Hay un cambio pendiente. Recarga la página en unos segundos.</p><?php endif; ?>
 	<table>
-		<tr><th></th><th>Stat</th><th>Base</th><th>Coste actual</th><th>Subir</th></tr>
+		<tr><th></th><th>Stat</th><th>Base</th><th>Pergamino</th><th>Coste actual</th><th>Subir</th></tr>
 		<?php foreach (CHARACTERISTICS as $id => [$label, $icon, $col]): ?>
 		<tr>
-			<td class="ico"><?= $icon ?></td><td><?= $label ?></td><td><?= (int)$char[$col] ?></td>
+			<td class="ico"><?= $icon ?></td><td><?= $label ?></td><td><?= (int)$char[$col] ?></td><td><?= $scrolls[SCROLL_EFFECT[$id]] ?? 0 ?> / 101</td>
 			<td><span class="cost" data-tiers='<?= json_encode($costs[$id] ?? [[0, 1]]) ?>' data-base="<?= (int)$char[$col] ?>"></span></td>
 			<td><form method="post"><input type="hidden" name="action" value="boost"><input type="hidden" name="char" value="<?= (int)$char['id'] ?>"><input type="hidden" name="stat" value="<?= $id ?>">
 				<input type="number" name="amount" min="1" max="2000" placeholder="+" style="width:80px" aria-label="Puntos de <?= $label ?>"><button>OK</button></form>
@@ -363,10 +368,17 @@ function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES); }
 		<?php endforeach; ?>
 	</table>
 	<p><small>Los costes son los del juego para <?= e(CLASSES[$char['class']] ?? '?') ?>. Si el personaje está conectado, los valores de aquí pueden ir hasta 20 min por detrás; el juego siempre usa los reales.</small></p>
-	<form method="post" onsubmit="return confirm('¿Reiniciar las características de <?= e($char['name']) ?>? Se devuelve todo el capital (los pergaminos se mantienen).')">
-		<input type="hidden" name="action" value="reset"><input type="hidden" name="char" value="<?= (int)$char['id'] ?>">
-		<button style="background:#b5523b;color:#fff">Reiniciar características</button>
-	</form>
+	<div class="add">
+		<form method="post">
+			<input type="hidden" name="action" value="scroll"><input type="hidden" name="char" value="<?= (int)$char['id'] ?>">
+			<button>📜 Pergaminar a 101</button>
+		</form>
+		<form method="post" onsubmit="return confirm('¿Reiniciar las características de <?= e($char['name']) ?>? Se devuelve todo el capital (los pergaminos se mantienen).')">
+			<input type="hidden" name="action" value="reset"><input type="hidden" name="char" value="<?= (int)$char['id'] ?>">
+			<button style="background:#b5523b;color:#fff">Reiniciar características</button>
+		</form>
+	</div>
+	<p><small>Pergaminar sube a 101 los puntos de pergamino de las seis características (solo añade lo que falta, no cuesta capital). Reiniciar devuelve el capital y deja cada característica con sus puntos de pergamino.</small></p>
 </section>
 <script>
 // Capital needed to add n points from base, using the game's cost tiers [[fromValue, cost], ...]

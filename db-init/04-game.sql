@@ -8070,6 +8070,26 @@ INSERT INTO `drops` VALUES ('Krtek', 2793, 'Bougie du Mineur Sombre', 2274, 1.00
 INSERT INTO `drops` VALUES ('Krtek', 2793, 'Touffe de Cheveux Blancs', 2282, 1.000, 1.000, 1.000, 1.000, 1.000, 200, '-1', -1);
 INSERT INTO `drops` VALUES ('Krtek', 2793, 'Bougie Rouge', 2309, 100.000, 100.000, 100.000, 100.000, 100.000, 0, '4:999', -1);
 INSERT INTO `drops` VALUES ('Krtek', 2793, 'Bougie Magique du Mineur Sombre', 6476, 1.000, 1.000, 1.000, 1.000, 1.000, 400, '-1', -1);
+-- Boss/dungeon drops that were missing (Ilyzaelle, Qu'Tan, Tynril variants). Rates follow the server's other bosses.
+INSERT INTO `drops` (monsterName, monsterId, objectName, objectId, percentGrade1, percentGrade2, percentGrade3, percentGrade4, percentGrade5, ceil, action, level) VALUES
+('Ilyzaelle',1170,'Cheveu d''Ilyzaelle',11527,15,15,15,15,15,100,-1,-1),
+('Ilyzaelle',1170,'Plume nacrée d''Ilyzaelle',11526,1.5,1.5,1.5,1.5,1.5,400,-1,-1),
+('Qu''Tan',1195,'Ongle Désincarné de Qu''Tan',11533,15,15,15,15,15,100,-1,-1),
+('Palidane le Platiné',1214,'Corne en Platine de Palidane',11531,5,6,7,8,10,100,-1,-1),
+('Chafer Maudit',1209,'Os de Chafer Maudit',11536,5,6,7,8,10,100,-1,-1),
+('Craqueleur Céleste',1215,'Pierre Perchée du Craqueleur Céleste',11529,5,6,7,8,10,100,-1,-1),
+('Tynril Consterné',1072,'Pistil du Tynril',8777,15,15,15,15,15,100,-1,-1),
+('Tynril Consterné',1072,'Ecorce du Tynril',8770,1.5,1.5,1.5,1.5,1.5,400,-1,-1),
+('Tynril Consterné',1072,'Ambre du Tynril',8916,1.5,1.5,1.5,1.5,1.5,400,-1,-1),
+('Tynril Consterné',1072,'Peau lacérée du Tynril',8997,1.5,1.5,1.5,1.5,1.5,400,-1,-1),
+('Tynril Déconcerté',1085,'Pistil du Tynril',8777,15,15,15,15,15,100,-1,-1),
+('Tynril Déconcerté',1085,'Ecorce du Tynril',8770,1.5,1.5,1.5,1.5,1.5,400,-1,-1),
+('Tynril Déconcerté',1085,'Ambre du Tynril',8916,1.5,1.5,1.5,1.5,1.5,400,-1,-1),
+('Tynril Déconcerté',1085,'Peau lacérée du Tynril',8997,1.5,1.5,1.5,1.5,1.5,400,-1,-1),
+('Tynril Ahuri',1087,'Pistil du Tynril',8777,15,15,15,15,15,100,-1,-1),
+('Tynril Ahuri',1087,'Ecorce du Tynril',8770,1.5,1.5,1.5,1.5,1.5,400,-1,-1),
+('Tynril Ahuri',1087,'Ambre du Tynril',8916,1.5,1.5,1.5,1.5,1.5,400,-1,-1),
+('Tynril Ahuri',1087,'Peau lacérée du Tynril',8997,1.5,1.5,1.5,1.5,1.5,400,-1,-1);
 
 -- ----------------------------
 -- Table structure for endfight_action
